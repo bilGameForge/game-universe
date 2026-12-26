@@ -1,0 +1,9 @@
+/input/*
+!/input/README.md
+/output/*
+!/output/README.md
+/.universe/
+/target/
+__pycache__/
+*.pyc
+.env*

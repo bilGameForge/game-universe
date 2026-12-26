@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "extends": "game-factory/ontology@1",
+  "kinds": ["character","game","library","asset","beat","place","faction","genre","story","document","note"],
+  "relations": {
+    "features": [["game","beat","story"],["character"]],
+    "contains": [["game","library","story"],["asset","beat","story","document"]],
+    "depicts": [["asset"],["character"]],
+    "genre": [["game","story"],["genre"]],
+    "uses": [["game"],["library","asset"]],
+    "memberOf": [["character"],["faction"]],
+    "locatedIn": [["character","beat","place"],["place"]],
+    "nextBeat": [["beat"],["beat"]],
+    "about": [["note"],["*"]],
+    "related": [["character"],["character"]],
+    "sameAs": [["character"],["character"]]
+  }
+}

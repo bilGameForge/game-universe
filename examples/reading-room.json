@@ -1,0 +1,232 @@
+{
+  "edges": [
+    [
+      "asset.public.ned",
+      "depicts",
+      "character.public.ned-the-pharmacist"
+    ],
+    [
+      "asset.public.perring-parkway-pete",
+      "depicts",
+      "character.public.perring-parkway-pete"
+    ],
+    [
+      "asset.public.super-colby",
+      "depicts",
+      "character.public.super-colby"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.cujo"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.dumb-bunny"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.fatniss-colberdeen"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.fencing-ferret"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.jesse"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.kujo"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.lady-melanie"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.ned-the-pharmacist"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.perring-parkway-pete"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.super-colby"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.toilet-hat"
+    ],
+    [
+      "game.public.tournament",
+      "features",
+      "character.public.tripper-dipper"
+    ],
+    [
+      "game.public.tournament",
+      "genre",
+      "genre.fighting"
+    ],
+    [
+      "game.public.tournament",
+      "uses",
+      "library.public.super-mamsclub-fighter-assets"
+    ],
+    [
+      "library.public.character-library",
+      "contains",
+      "asset.public.ned"
+    ],
+    [
+      "library.public.character-library",
+      "contains",
+      "asset.public.perring-parkway-pete"
+    ],
+    [
+      "library.public.character-library",
+      "contains",
+      "asset.public.super-colby"
+    ],
+    [
+      "note.public.question",
+      "about",
+      "story.public.lost-receipt"
+    ],
+    [
+      "story.public.lost-receipt",
+      "features",
+      "character.public.ned-the-pharmacist"
+    ],
+    [
+      "story.public.lost-receipt",
+      "features",
+      "character.public.perring-parkway-pete"
+    ]
+  ],
+  "nodes": [
+    {
+      "id": "asset.public.ned",
+      "name": "Ned the Pharmacist reference index",
+      "tag": "character:ned",
+      "url": "https://github.com/bsommers/character-library/blob/HEAD/INDEX.json"
+    },
+    {
+      "id": "asset.public.perring-parkway-pete",
+      "name": "Perring Parkway Pete reference index",
+      "tag": "character:perring-parkway-pete",
+      "url": "https://github.com/bsommers/character-library/blob/HEAD/INDEX.json"
+    },
+    {
+      "id": "asset.public.super-colby",
+      "name": "Super Colby reference index",
+      "tag": "character:super-colby",
+      "url": "https://github.com/bsommers/character-library/blob/HEAD/INDEX.json"
+    },
+    {
+      "id": "character.public.cujo",
+      "name": "Cujo",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.dumb-bunny",
+      "name": "Dumb Bunny",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.fatniss-colberdeen",
+      "name": "Fatniss Colberdeen",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.fencing-ferret",
+      "name": "Fencing Ferret",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.jesse",
+      "name": "Jesse",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.kujo",
+      "name": "Kujo",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.lady-melanie",
+      "name": "Lady Melanie",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.ned-the-pharmacist",
+      "name": "Ned the Pharmacist",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.perring-parkway-pete",
+      "name": "Perring Parkway Pete",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.super-colby",
+      "name": "Super Colby",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.toilet-hat",
+      "name": "Toilet Hat",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "character.public.tripper-dipper",
+      "name": "Tripper Dipper",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter/blob/HEAD/docs/site/assets/data/roster.json"
+    },
+    {
+      "id": "game.public.tournament",
+      "name": "Super Mams Club Fighter",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter"
+    },
+    {
+      "id": "genre.fighting",
+      "name": "fighting"
+    },
+    {
+      "id": "library.public.character-library",
+      "name": "Character sheets & references",
+      "rights": "Review individual asset licenses and attribution before reuse.",
+      "url": "https://github.com/bsommers/character-library"
+    },
+    {
+      "id": "library.public.super-mamsclub-fighter-assets",
+      "name": "Tournament models",
+      "rights": "Review individual asset licenses and attribution before reuse.",
+      "url": "https://github.com/bsommers/super-mamsclub-fighter-assets"
+    },
+    {
+      "id": "note.public.question",
+      "name": "Whose handwriting?",
+      "summary": "Could the clue lead to a different game? Keep alternate endings separate until the authors agree."
+    },
+    {
+      "id": "story.public.lost-receipt",
+      "name": "The lost receipt",
+      "status": "proposal",
+      "summary": "After the tournament, Ned finds a receipt for a purchase dated tomorrow. Pete recognizes the handwriting on the back. Neither wants to tell the other what the last line says."
+    }
+  ],
+  "version": 1
+}

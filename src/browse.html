@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Game Universe · Reading room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f7f0db;font:16px/1.55 system-ui}
+header,main{max-width:1300px;margin:auto;padding:24px 4vw}header{background:radial-gradient(ellipse at top right,#29485d,transparent 65%);border-bottom:1px solid #475265}
+h1,h2{font:normal clamp(32px,5vw,62px) Georgia;margin:12px 0}h2{font-size:34px}h3{margin:1.5em 0 .45em;font-size:16px;color:#ffcb88}
+small,label{font:600 12px/1.5 monospace;letter-spacing:1px;text-transform:uppercase;color:#7be1c4}
+p{margin:.6em 0;color:#d6dded}button,input,select,textarea{font:inherit;background:#19273b;color:inherit;border:1px solid #536681;border-radius:8px;padding:10px 14px;max-width:100%}
+button{cursor:pointer;text-align:left}button:hover,button.active{background:#274958;border-color:#7be1c4}
+section{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}input{flex:1;min-width:160px}
+main{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.9fr);gap:4vw}
+nav{overflow:auto;max-height:68vh;padding-right:8px}nav button{display:block;width:100%;margin:7px 0;overflow-wrap:anywhere}
+article{overflow-wrap:anywhere}code,pre{color:#abc7df;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace}textarea{width:100%}
+@media(max-width:700px){main{display:block}nav{max-height:28vh}article{margin-top:20px}}
+</style>
+<header><small>✦ &nbsp; BilGameForge &nbsp; / &nbsp; Reading room</small>
+<h1>Game Universe</h1><p id="stats"></p>
+<section><input id="q" aria-label="Search" placeholder="Search names, tags, bios, genres…"><select id="kind" aria-label="Record type"></select><button id="back">← Previous</button></section>
+</header>
+<main><nav aria-label="Results"><small id="count"></small><div id="list"></div></nav><article id="detail"></article></main>
+<script type="application/json" id="graph">GRAPH_DATA</script>
+<script>
+const $=id=>document.getElementById(id), {nodes,edges,sources}=JSON.parse($('graph').textContent);
+const records=new Map(nodes.map(n=>[n.id,n])), type=id=>id.split('.')[0], trail=[];
+const add=(el,tag,text='')=>{const n=document.createElement(tag); n.textContent=text;el.append(n);return n};
+const links=new Map(nodes.map(n=>[n.id,[]]));
+for(const [a,v,b] of edges){links.get(a).push([v+' →',b]);links.get(b).push(['← '+v,a])}
+const kinds=[...new Set(nodes.map(n=>type(n.id)))].sort();
+for(const k of ['',...kinds])$('kind').add(new Option(k||'All records',k));
+$('kind').value=kinds.includes('character')?'character':'';
+$('stats').textContent=nodes.length+' records   ·   '+edges.length+' connections   ·   Private snapshot';
+let current;
+function show(id,remember=true){
+ if(current && current!==id && remember)trail.push(current);
+ current=id;
+ const el=$('detail');el.replaceChildren();
+ for(const b of $('list').children)b.classList.toggle('active',b.dataset.id===id);
+ if(!id){add(el,'p',nodes.length?'No matches. Try another filter.':'Add a game, asset library or graph to start your collection.');return}
+ const n=records.get(id);add(el,'small',type(id)); add(el,'h2',n.name);add(el,'code',id);
+ if(typeof n.url==="string" && /^https:\/\/github\.com\//.test(n.url)){const a=add(el,"a","Open public source ↗");a.href=n.url;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="display:block;color:#7be1c4"}
+ if(n.summary)add(el,'p',n.summary);
+ if(n.source&&Object.hasOwn(sources,n.source))add(el,'p',sources[n.source]+(n.file?'/'+n.file:''));
+ const groups=new Map();
+ for(const [v,key] of links.get(id)){if(!groups.has(v))groups.set(v,[]);groups.get(v).push(key)}
+ for(const [v,keys] of groups){
+  add(el,'h3',v+'  ·  '+keys.length);const group=add(el,'section');
+  for(const key of keys){const b=add(group,'button',records.get(key).name);b.title=key;b.onclick=()=>show(key)}
+ }
+ const {name,summary,id:_,...info}=n;
+ if(Object.keys(info).length){add(el,'h3','Record & provenance');add(el,'pre',JSON.stringify(info,null,2))}
+ add(el,'h3','Story desk');
+ const field=add(el,'textarea');field.placeholder='A story idea, continuity question or handoff…';field.rows=3;
+ const save=add(el,'button','Download linked note');
+ save.onclick=()=>{
+ const text=field.value.trim();if(!text)return;
+ const key='note.'+crypto.randomUUID();
+ const doc={version:1,nodes:[{id:key,name:text.slice(0,60),summary:text,status:'proposal'}],edges:[[key,'about',id]]};
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.download=key+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+}
+function render(){
+ const term=$('q').value.toLowerCase(), k=$('kind').value;
+ const hits=nodes.filter(n=>(!k||type(n.id)===k)&&(!term||JSON.stringify(n).toLowerCase().includes(term)||links.get(n.id).some(([,b])=>records.get(b).name.toLowerCase().includes(term))));
+ $('list').replaceChildren();$('count').textContent=hits.length+' matches';
+ for(const n of hits){const b=add($('list'),'button',n.name);b.dataset.id=n.id;add(b,'br');add(b,'small',n.source||type(n.id));b.onclick=()=>show(n.id)}
+ show(hits[0]?.id,false)
+}
+$('back').onclick=()=>{if(trail.length)show(trail.pop(),false)};
+$('q').oninput=$('kind').onchange=render;render();
+</script></html>
