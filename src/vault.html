@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Vault · Game Universe</title>
+<style>
+:root{color-scheme:dark;--paper:#0c1119;--line:#273346;--mint:#71edd0;--muted:#a0b1c8;--blue:#172334}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:#f1f5ff;font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1500px;margin:auto;padding:20px 4vw}header,.row,.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line)}header strong{letter-spacing:.1em}svg{color:var(--mint)}header small{margin-left:auto}
+.banner{justify-content:space-between;margin-bottom:20px}.banner span{color:var(--muted)}h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.04em}h2{font-size:24px;line-height:1.2}h3{font-size:16px;margin:18px 0 6px}
+small,label,code{font:12px/1.6 ui-monospace,monospace;letter-spacing:.04em;color:var(--muted);overflow-wrap:anywhere}
+small,label{text-transform:uppercase}em{font-style:normal;color:var(--mint)}
+button,input,select{font:inherit;border:1px solid #35455b;color:inherit;background:#131d2c;padding:9px 12px;border-radius:8px;max-width:100%}
+button,select{cursor:pointer}button:hover,select:hover,button[aria-pressed=true]{border-color:var(--mint);background:#143136}
+:focus-visible{outline:2px solid #ffca78;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+#filters{margin-bottom:22px}input{flex:1;min-width:180px}#clear{border-color:transparent;background:none;color:var(--mint)}
+.layout{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.25fr);gap:22px}
+#items{max-height:66vh;overflow:auto;margin:9px 0}#items button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;text-align:left;width:100%;margin-bottom:6px;align-items:center;padding:14px 10px}
+#items strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#items small{letter-spacing:0;font-size:11px}.badge{color:var(--mint);font:bold 11px monospace;border:1px solid #2b5b5b;border-radius:7px;padding:9px 5px}
+#stage{position:relative;background:radial-gradient(ellipse,#294e5b99,transparent 74%),radial-gradient(#263a4b 1px,transparent 1px) 0 0/22px 22px,#111b28;border:1px solid #35455b;border-radius:14px;height:clamp(300px,46vh,580px);overflow:hidden;margin:12px 0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#message{position:absolute;top:50%;left:10%;width:80%;text-align:center;transform:translateY(-50%);pointer-events:none}
+#hint{position:absolute;left:16px;bottom:12px;pointer-events:none;background:#111b28c9;border-radius:4px;padding:2px 6px}
+#tags{margin-top:14px;gap:7px}#tags button{font-size:13px;padding:3px 10px;border-radius:20px}
+#detail code{display:block}#detail p{color:#c7d5e4;margin:.4em 0;white-space:pre-wrap}
+#detail section{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+#actions{gap:8px}#clip{max-width:55%}#stats{color:var(--muted)}
+@media(max-width:750px){.layout{display:block}#items{max-height:26vh}#detail{margin-top:18px}header small{display:none}#filters{gap:5px}select{font-size:13px}input{flex-basis:100%}}
+#jobPanel{margin:8px 0 16px;padding:10px 16px;border:1px solid #395165;border-radius:10px}
+#jobSummary{cursor:pointer;color:#80ead9}#jobRows{max-height:32vh;overflow:auto}
+#jobRows details{padding:10px 0;border-bottom:1px solid #395165;overflow-wrap:anywhere}
+#jobRows summary{cursor:pointer;font-size:14px}#jobRows small{display:block}
+</style>
+<header><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 33 10V28L17 37 1 28V10ZM1 10 17 19 33 10M17 19V37M9 5.5 25 14.5V23" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><strong>GAME UNIVERSE</strong><small><em>●</em> Local catalog</small><button id="reload">Refresh</button></header>
+<main>
+<div class="banner"><h1>Model Vault</h1><span id="stats" role="status">Loading catalog…</span></div>
+<details id="jobPanel"><summary id="jobSummary">Provider history</summary><div id="jobRows"></div></details>
+<div class="row" id="filters">
+<input type="search" id="search" aria-label="Search models" placeholder="Search names, characters, games, prompts, tags…">
+<select id="provider" aria-label="Provider"></select>
+<select id="format" aria-label="Format"></select>
+<select id="copies" aria-label="Locations"><option value="">All locations</option><option value="multi">Multiple paths</option><option value="single">One path</option><option value="missing">Missing</option></select>
+<button id="clear">Clear</button></div>
+<div class="layout">
+<nav aria-label="Catalog"><small id="count"></small><div id="items"></div><button id="more" hidden>Show more</button></nav>
+<article id="detail" hidden>
+<h2 id="name"></h2><small id="caption"></small>
+<div id="stage"><canvas id="canvas" aria-label="Model preview"></canvas><p role="status" id="message"></p><small hidden id="hint">Drag to orbit · Scroll to zoom</small></div>
+<div class="row" id="actions" hidden><button id="reset">Reset view</button><button id="turn" aria-pressed="false">Spin</button><select aria-label="Animation" id="clip"></select><button id="play">Play</button></div>
+<div class="row" id="tags"></div><div id="metadata"></div>
+</article></div>
+</main>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const el=(parent,type,text)=>{const n=document.createElement(type);n.textContent=text;parent.append(n);return n};
+const size=n=>n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB';
+const unique=a=>[...new Set(a.filter(Boolean))];
+const providers=m=>{const known=unique([...m.sources.map(s=>s.provider),...m.tags.filter(t=>['tripo','meshy'].includes(t))]);return known.length?known:['local']};
+const format=m=>m.ext.toUpperCase();
+let catalog=[],hits=[],current,page;
+const equivalents=new Map();
+function deepLink(){
+ const sha=location.hash.slice(1);
+ if(/^[0-9a-f]{64}$/.test(sha))$('search').value=sha;
+}
+deepLink();
+window.onhashchange=()=>{deepLink();filter()};
+function options(id,label,values){
+ const input=$(id),old=input.value;
+ input.replaceChildren(new Option(label,''));
+ for(const v of unique(values).sort())input.add(new Option(v,v));
+ if(values.includes(old))input.value=old;
+}
+async function refresh(){
+ try{
+  const response=await fetch('/api/models');
+  if(!response.ok)throw Error();
+  catalog=await response.json();
+  for(const group of await (await fetch('/api/terms')).json())for(const word of group)equivalents.set(word,group);
+  catalog.sort((a,b)=>(b.ext==='glb')-(a.ext==='glb')||a.name.localeCompare(b.name));
+  options('provider','All providers',catalog.flatMap(providers));
+  options('format','All formats',catalog.map(format));
+  $('stats').textContent=catalog.length+' unique files  ·  '+size(catalog.reduce((sum,m)=>sum+m.bytes,0))+'  ·  '+catalog.filter(m=>m.paths.length>1).length+' with multiple paths';
+  filter();
+  const jobs=await (await fetch('/api/jobs')).json();
+  $('jobRows').replaceChildren();
+  $('jobSummary').textContent='Provider history · '+jobs.length+' tasks · '+jobs.filter(j=>j.status==='expired').length+' expired';
+  for(const job of jobs.sort((a,b)=>String(b.created).localeCompare(String(a.created)))){
+   const row=el($('jobRows'),'details','');
+   el(row,'summary',[job.provider,job.kind,job.status,job.created?.slice(0,10),job.artifacts.length?job.local+'/'+job.artifacts.length+' files local':job.known_copies?job.known_copies+' known copies':'no confirmed copy'].filter(Boolean).join(' · '));
+   el(row,'code',job.id);if(job.prompt)el(row,'p',job.prompt);
+   for(const k of ['credits','cost','currency','expires_at'])if(job[k]!=null)el(row,'small',k+' · '+job[k]);
+   for(const warning of job.warnings||[])el(row,'small',warning);
+  }
+ }catch{$('stats').textContent='Could not load the catalog. Check the vault service.'}
+}
+function filter(){
+ const terms=$('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+ const source=$('provider').value,ext=$('format').value,locations=$('copies').value;
+ hits=catalog.filter(m=>{
+  if(source&&!providers(m).includes(source)||ext&&format(m)!==ext||locations&&(locations==='multi'?m.paths.length<2:m.paths.length!==(locations==='single'?1:0)))return false;
+  const text=JSON.stringify(m).toLowerCase();
+  const words=new Set(text.split(/[^a-z0-9]+/));
+  return terms.every(t=>text.includes(t)||equivalents.get(t)?.some(s=>words.has(s)));
+ });
+ $('count').textContent=hits.length+' matches';
+ $('items').replaceChildren();
+ page=0;more();
+ if(!hits.length){
+  el($('items'),'p',catalog.length?'No matches. Try another filter.':'Your vault is empty. Index local files or sync a provider, then refresh.');
+  $('detail').hidden=true;dispose();current=null;return;
+ }
+ select(hits.includes(current)?current:hits[0]);
+}
+function more(){
+ for(const m of hits.slice(page,page+60)){
+  const b=el($('items'),'button','');b.dataset.id=m.sha256;b.onclick=()=>select(m);
+  el(b,'span',format(m)).className='badge';const body=el(b,'span','');
+  el(body,'strong',m.name);el(body,'small',providers(m).join(', ')+' · '+size(m.bytes)+(m.paths.length>1?' · ×'+m.paths.length:''));
+ }
+ page+=60;$('more').hidden=page>=hits.length;
+}
+function select(m){
+ for(const b of $('items').children)b.setAttribute('aria-pressed',String(b.dataset.id===m.sha256));
+ if(current===m)return;
+ current=m;$('detail').hidden=false;
+ $('name').textContent=m.name;$('caption').textContent=format(m)+' · '+size(m.bytes);
+ $('tags').replaceChildren();
+ for(const tag of unique([...m.tags,m.character,m.game,...m.sources.flatMap(s=>[s.character,s.game])])){
+  el($('tags'),'button',tag).onclick=()=>{$('search').value=tag;filter()};
+ }
+ const meta=$('metadata');meta.replaceChildren();
+ for(const src of m.sources){
+  const block=el(meta,'section','');
+  el(block,'small',[src.provider,src.kind,src.role,src.status].filter(Boolean).join(' · ')||'Local');
+  if(src.id)el(block,'code',src.id);
+  if(src.prompt)el(block,'p',src.prompt);
+  for(const key of ['created','model','cost','currency','credits','license'])if(src[key]!=null)el(block,'p',key+' · '+src[key]);
+ }
+ el(meta,'h3','SHA-256');el(meta,'code',m.sha256);
+ el(meta,'h3','Stored locations · '+m.paths.length);
+ if(!m.paths.length)el(meta,'p','No verified locations. Re-index the source.');
+ for(const path of m.paths)el(meta,'code',path);
+ preview(m);
+}
+const canvas=$('canvas');
+let renderer,cleanup,controller,revision=0;
+function dispose(){
+ revision++;controller?.abort();cleanup?.();cleanup=null;
+ $('hint').hidden=$('actions').hidden=true;
+ canvas.hidden=true;canvas.style.visibility='hidden';
+}
+function release(scene){
+ scene.traverse(obj=>{
+  obj.geometry?.dispose();obj.skeleton?.dispose();
+  for(const material of [obj.material].flat().filter(Boolean)){
+   for(const value of Object.values(material))if(value?.isTexture){value.image?.close?.();value.dispose()}
+   material.dispose();
+  }
+ });
+}
+async function preview(m){
+ dispose();
+ const token=revision;
+ const message=text=>{if(token===revision)$('message').textContent=text};
+ if(m.ext!=='glb')return message('Catalog entry · 3D preview is available for GLB files.');
+ if(m.bytes>128*1024**2)return message('This file exceeds the 128 MiB preview limit.');
+ message('Opening local model…');
+ controller=new AbortController();
+ try{
+  const [T,{GLTFLoader}]=await Promise.all([import('three'), import('/three/examples/jsm/loaders/GLTFLoader.js')]);
+  if(token!==revision)return;
+  const r=await fetch('/model/'+m.sha256,{signal:controller.signal});
+  if(!r.ok)return message(r.status===503?'Preview busy. Refresh to retry.':'Model missing, changed or invalid. Re-index the source.');
+  const buffer=await r.arrayBuffer();
+  const manager=new T.LoadingManager();
+  manager.setURLModifier(url=>{if(!/^(blob:|data:)/.test(url))throw Error('external');return url});
+  const loader=new GLTFLoader(manager);
+  const header=new DataView(buffer);
+  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,header.getUint32(12,true))));
+  if(doc.extensionsUsed?.includes('EXT_meshopt_compression')){
+   try{const {MeshoptDecoder}=await import('/meshopt.js');await MeshoptDecoder.ready;loader.setMeshoptDecoder(MeshoptDecoder)}
+   catch{return message('This GLB needs the local Meshopt decoder. See docs/VIEWER.md.')}
+  }
+  if(token!==revision)return;
+  const gltf=await loader.parseAsync(buffer,'');
+  if(token!==revision){release(gltf.scene);return}
+  renderer??=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.01,100);
+  const bounds=new T.Box3().setFromObject(gltf.scene);
+  const radius=bounds.getBoundingSphere(new T.Sphere()).radius;
+  if(!(radius>0&&Number.isFinite(radius)))throw Error('Empty model');
+  const pivot=new T.Group();pivot.add(gltf.scene);
+  pivot.scale.setScalar(1/radius);pivot.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-1/radius);
+  const key=new T.DirectionalLight(0xffeed4,2.4),rim=new T.DirectionalLight(0x99ccff,2);
+  key.position.set(3,5,4);rim.position.set(-4,2,-3);
+  scene.add(pivot,key,rim,new T.HemisphereLight(0xffffff,0x90aacb,1.9));
+  const mixer=new T.AnimationMixer(gltf.scene);
+  const clip=$('clip'),play=$('play'),turn=$('turn');
+  clip.replaceChildren();
+  gltf.animations.forEach((a,i)=>clip.add(new Option(a.name||'Clip '+(i+1),String(i))));
+  play.hidden=clip.hidden=!gltf.animations.length;
+  let yaw=0,pitch=.1,zoom=1,anim=false,spin=false,drag,frame=0,last=performance.now();
+  function show(now=performance.now()){
+   cancelAnimationFrame(frame);
+   const delta=Math.max(0,Math.min((now-last)/1000,.08));last=now;
+   if(spin)yaw+=delta*.6;
+   if(anim)mixer.update(delta);
+   camera.position.setFromSphericalCoords(3.4*zoom/Math.min(1,camera.aspect),Math.PI/2-pitch,yaw);
+   camera.lookAt(0,0,0);renderer.render(scene,camera);
+   if(anim||spin)frame=requestAnimationFrame(show);
+  }
+  function resize(){
+   const w=canvas.clientWidth,h=canvas.clientHeight;
+   if(!w||!h)return;
+   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();show();
+  }
+  const observer=new ResizeObserver(resize);
+  cleanup=()=>{
+   observer.disconnect();cancelAnimationFrame(frame);mixer.stopAllAction();release(scene);renderer.clear();
+   canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=canvas.onwheel=null;
+   play.onclick=clip.onchange=turn.onclick=$('reset').onclick=null;
+  };
+  canvas.hidden=false;canvas.style.visibility='visible';
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e};
+  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onpointermove=e=>{
+   if(!drag||drag.pointerId!==e.pointerId)return;
+   yaw-=(e.clientX-drag.clientX)*.012;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag.clientY)*.012));
+   drag=e;show();
+  };
+  canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(5,Math.max(.35,zoom*Math.exp(e.deltaY*.001)));show()};
+  $('reset').onclick=()=>{yaw=0;pitch=.1;zoom=1;show()};
+  turn.setAttribute('aria-pressed','false');
+  turn.onclick=()=>{spin=!spin;turn.setAttribute('aria-pressed',String(spin));show()};
+  play.textContent='Play';
+  clip.onchange=()=>{mixer.stopAllAction();anim=false;play.textContent='Play';show()};
+  play.onclick=()=>{mixer.clipAction(gltf.animations[clip.selectedIndex]).play();anim=!anim;play.textContent=anim?'Pause':'Play';show()};
+  $('hint').hidden=$('actions').hidden=false;
+  observer.observe(canvas);resize();message('');
+ }catch(err){
+  if(token===revision)message('Preview unavailable. Use a self-contained GLB, WebGL 2 and a sibling Game Factory checkout.');
+ }
+}
+$('search').oninput=filter;
+for(const id of ['provider','format','copies'])$(id).onchange=filter;
+$('clear').onclick=()=>{for(const id of ['search','provider','format','copies'])$(id).value='';filter()};
+$('more').onclick=more;$('reload').onclick=refresh;refresh();
+</script>
+</html>

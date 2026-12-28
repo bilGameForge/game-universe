@@ -4,6 +4,10 @@ A cross-game reading room for characters, stories, attributes and asset referenc
 
 Follow Ned the Pharmacist from the tournament roster to his reference art, read a proposed story with Perring Parkway Pete, and leave a continuity question. Search by name, tag or linked genre. Select a connection to follow it in either direction.
 
+## Model Vault
+
+[Catalog existing 3D models](docs/VAULT.md), archive available Meshy and Tripo results, preview GLB animations and connect assets to games and characters. Start with `./vault index PATH` and `./vault serve`.
+
 ## Getting started
 
 Python 3.10+ on Linux or macOS, no packages to install. Clone this repository, enter it and choose **one** starting point.

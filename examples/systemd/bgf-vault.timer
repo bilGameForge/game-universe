@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new Meshy and Tripo results twice daily
+
+[Timer]
+OnCalendar=*-*-* 06,18:00:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
