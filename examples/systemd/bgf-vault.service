@@ -1,0 +1,9 @@
+[Unit]
+Description=Catalog local 3D assets and archive available provider results
+
+[Service]
+Type=oneshot
+ExecStart=%h/src/games/game-universe/scripts/archive-vault.sh --all
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=1h

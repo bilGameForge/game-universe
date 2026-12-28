@@ -40,6 +40,10 @@ function show(id,remember=true){
  for(const b of $('list').children)b.classList.toggle('active',b.dataset.id===id);
  if(!id){add(el,'p',nodes.length?'No matches. Try another filter.':'Add a game, asset library or graph to start your collection.');return}
  const n=records.get(id);add(el,'small',type(id)); add(el,'h2',n.name);add(el,'code',id);
+ if(id==='asset.vault.'+n.sha256 && /^[a-f0-9]{64}$/.test(n.sha256)){
+  const a=add(el,'a','Open in Model Vault ↗');a.href='http://127.0.0.1:8423/#'+n.sha256;
+  a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;color:#7be1c4';
+ }
  if(typeof n.url==="string" && /^https:\/\/github\.com\//.test(n.url)){const a=add(el,"a","Open public source ↗");a.href=n.url;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="display:block;color:#7be1c4"}
  if(n.summary)add(el,'p',n.summary);
  if(n.source&&Object.hasOwn(sources,n.source))add(el,'p',sources[n.source]+(n.file?'/'+n.file:''));
