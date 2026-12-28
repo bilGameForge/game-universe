@@ -92,7 +92,7 @@ def preview(row):
 
 
 def reader(home):
-    from .vault import database, jobs, records
+    from .vault import database, jobs, records, last_sync
 
     factory = Path(os.environ.get("BGF_FACTORY", HERE.parents[1] / "game-factory"))
     vendor = factory / "templates/genres/fighter-2.5d/vendor/three"
@@ -103,7 +103,12 @@ def reader(home):
     def catalog(refresh=False):
         nonlocal snapshot
         if snapshot is None or refresh:
-            snapshot = {r["sha256"]: public_metadata(r) for r in records(home)}
+            snapshot = {}
+            for r in records(home):
+                managed = any(
+                    Path(p).is_relative_to(home / "objects") for p in r["paths"]
+                )
+                snapshot[r["sha256"]] = dict(public_metadata(r), archived=managed)
         return snapshot
 
     class Reader(BaseHTTPRequestHandler):
@@ -163,6 +168,11 @@ def reader(home):
                 return self.send(
                     200, (HERE / "model-terms.json").read_bytes(), "application/json"
                 )
+            if self.path == "/api/sync":
+                with database(home) as db:
+                    return self.send(
+                        200, json.dumps(last_sync(db)).encode(), "application/json"
+                    )
             if self.path == "/api/jobs":
                 with database(home) as db:
                     return self.send(

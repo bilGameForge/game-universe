@@ -9,4 +9,5 @@ case "${1:---all}" in
   *) echo 'Expected meshy, tripo or --all' >&2; exit 2 ;;
 esac
 ./vault index
+./vault archive
 ./vault sync "$@" --key-files --days 7 --limit 100

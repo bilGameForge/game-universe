@@ -70,6 +70,7 @@ class ViewerTest(unittest.TestCase):
                 self.assertIn(b"Model Vault", request("/", 200))
                 doc = json.loads(request("/api/models", 200))
                 self.assertNotIn("url", doc[0]["sources"][0])
+                self.assertFalse(doc[0]["archived"])
                 route = "/model/" + self.row["sha256"]
                 self.assertEqual(request(route, 200), self.data)
                 self.path.unlink()

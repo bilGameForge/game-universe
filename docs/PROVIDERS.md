@@ -35,3 +35,9 @@ The adapter extracts supported output URLs and provider-hosted references when a
 ## Offline tests
 
 Run `python3 -m unittest discover -s tests -p test_providers.py`. The fixtures exercise paging, expired and missing tasks, service failures and credential separation without API access.
+
+## Studio export inboxes
+
+Run `bgf vault studio` to create and scan private meshy and tripo folders under the vault's studio directory. Save completed exports there, ideally one ZIP per multi-file model including textures, reference images and project metadata. For individual models put matching JSON sidecars alongside them. Run the command again or wait for scheduled indexing. ZIPs are kept intact, including those without provider prefixes. Folder tags indicate export provenance only. Only explicit metadata can associate a task ID. Keep originals until verification.
+
+The [Meshy usage endpoint](https://docs.meshy.ai/en/api/v2/usage) can list web and agent usage on eligible team plans. This is billing history, with no guarantee of download access. The regular sync uses account task endpoints. The inbox provides a local route for Studio-only files from either provider. It cannot enumerate a private browser library or establish completeness.
