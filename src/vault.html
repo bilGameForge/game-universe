@@ -33,16 +33,21 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas
 #jobSummary{cursor:pointer;color:#80ead9}#jobRows{max-height:32vh;overflow:auto}
 #jobRows details{padding:10px 0;border-bottom:1px solid #395165;overflow-wrap:anywhere}
 #jobRows summary{cursor:pointer;font-size:14px}#jobRows small{display:block}
+#coverage{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+#coverage section{flex:1 1 230px;background:#112338;border:1px solid #32516a;border-radius:12px;padding:12px}
+#coverage strong,#coverage small{display:block;margin-bottom:6px}
+#coverage strong{color:#80ead9}#coverage button{margin-top:6px}
 </style>
 <header><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 33 10V28L17 37 1 28V10ZM1 10 17 19 33 10M17 19V37M9 5.5 25 14.5V23" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><strong>GAME UNIVERSE</strong><small><em>●</em> Local catalog</small><button id="reload">Refresh</button></header>
 <main>
 <div class="banner"><h1>Model Vault</h1><span id="stats" role="status">Loading catalog…</span></div>
+<div id="coverage" aria-label="Archive and provider coverage"></div>
 <details id="jobPanel"><summary id="jobSummary">Provider history</summary><div id="jobRows"></div></details>
 <div class="row" id="filters">
 <input type="search" id="search" aria-label="Search models" placeholder="Search names, characters, games, prompts, tags…">
 <select id="provider" aria-label="Provider"></select>
 <select id="format" aria-label="Format"></select>
-<select id="copies" aria-label="Locations"><option value="">All locations</option><option value="multi">Multiple paths</option><option value="single">One path</option><option value="missing">Missing</option></select>
+<select id="copies" aria-label="Locations"><option value="">All locations</option><option value="multi">Multiple paths</option><option value="single">One path</option><option value="pending">Needs archive</option><option value="missing">Missing</option></select>
 <button id="clear">Clear</button></div>
 <div class="layout">
 <nav aria-label="Catalog"><small id="count"></small><div id="items"></div><button id="more" hidden>Show more</button></nav>
@@ -87,11 +92,33 @@ async function refresh(){
   $('stats').textContent=catalog.length+' unique files  ·  '+size(catalog.reduce((sum,m)=>sum+m.bytes,0))+'  ·  '+catalog.filter(m=>m.paths.length>1).length+' with multiple paths';
   filter();
   const jobs=await (await fetch('/api/jobs')).json();
+  const sync=await (await fetch('/api/sync')).json();
+  const cards=$('coverage');cards.replaceChildren();
+  const card=el(cards,'section','');
+  el(card,'strong',catalog.filter(m=>m.archived).length+' / '+catalog.length+' archived');
+  el(card,'small',catalog.filter(m=>!m.paths.length).length+' missing from disk · Studio totals unknown');
+  for(const [value,title] of [['pending','Needs archive'],['missing','Missing']]){
+   el(card,'button',title).onclick=()=>{$('clear').click();$('copies').value=value;filter()};
+  }
+  for(const provider of ['meshy','tripo']){
+   const box=el(cards,'section',''),run=sync[provider];
+   const history=jobs.filter(j=>j.provider===provider);
+   const left=history.reduce((n,j)=>n+j.artifacts.length-j.local,0);
+   el(box,'strong',(provider==='meshy'?'Meshy':'Tripo3D')+' · '+catalog.filter(m=>providers(m).includes(provider)&&m.paths.length).length+' tagged files');
+   el(box,'small',history.length+' known tasks · '+left+' listed files missing · '+history.filter(j=>j.status==='expired').length+' expired');
+   el(box,'small',run?new Date(run.stamp).toLocaleString()+' · '+(run.error?'Sync failed':run.downloaded+' downloaded · '+run.failed+' failed · '+run.deferred+' deferred'):'No recorded sync');
+   el(box,'button','Browse').onclick=()=>{$('clear').click();if([...$('provider').options].some(o=>o.value===provider))$('provider').value=provider;else $('search').value=provider;filter()};
+   const cmd=el(box,'code','bgf vault sync --provider '+provider+' --key-files');cmd.hidden=true;
+   el(box,'button','Recovery command').onclick=()=>cmd.hidden=!cmd.hidden;
+  }
   $('jobRows').replaceChildren();
   $('jobSummary').textContent='Provider history · '+jobs.length+' tasks · '+jobs.filter(j=>j.status==='expired').length+' expired';
   for(const job of jobs.sort((a,b)=>String(b.created).localeCompare(String(a.created)))){
    const row=el($('jobRows'),'details','');
    el(row,'summary',[job.provider,job.kind,job.status,job.created?.slice(0,10),job.artifacts.length?job.local+'/'+job.artifacts.length+' files local':job.known_copies?job.known_copies+' known copies':'no confirmed copy'].filter(Boolean).join(' · '));
+   if(job.artifacts.length>job.local && /^(meshy|tripo)$/.test(job.provider) && /^[a-zA-Z0-9_-]+$/.test(job.id)){
+    el(row,'small','bgf vault sync --provider '+job.provider+' --id '+job.id+' --key-files');
+   }else if(!job.known_copies&&!job.artifacts.length)el(row,'small','No listed downloads. For a saved export use bgf vault studio.');
    el(row,'code',job.id);if(job.prompt)el(row,'p',job.prompt);
    for(const k of ['credits','cost','currency','expires_at'])if(job[k]!=null)el(row,'small',k+' · '+job[k]);
    for(const warning of job.warnings||[])el(row,'small',warning);
@@ -102,7 +129,7 @@ function filter(){
  const terms=$('search').value.toLowerCase().split(/\s+/).filter(Boolean);
  const source=$('provider').value,ext=$('format').value,locations=$('copies').value;
  hits=catalog.filter(m=>{
-  if(source&&!providers(m).includes(source)||ext&&format(m)!==ext||locations&&(locations==='multi'?m.paths.length<2:m.paths.length!==(locations==='single'?1:0)))return false;
+  if(source&&!providers(m).includes(source)||ext&&format(m)!==ext||locations&&(locations==='pending'?m.archived||!m.paths.length:locations==='multi'?m.paths.length<2:m.paths.length!==(locations==='single'?1:0)))return false;
   const text=JSON.stringify(m).toLowerCase();
   const words=new Set(text.split(/[^a-z0-9]+/));
   return terms.every(t=>text.includes(t)||equivalents.get(t)?.some(s=>words.has(s)));

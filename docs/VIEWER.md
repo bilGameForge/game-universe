@@ -27,3 +27,7 @@ For an explicit `--home DIR`, use `DIR/runtime` as the prefix. Reload the page a
 ## Privacy
 
 The reader binds to 127.0.0.1 and rejects foreign host and browser origin headers. It has no login. Anyone with access to this local listener can read prompts, file paths and model data. Keep it on a trusted machine and do not forward it. The model endpoint accepts a lowercase SHA-256 digest present in the catalog. It checks the GLB header, length and hash before sending the bytes. Refresh the index if files move or change. The browser displays source cost, dates and rights only when supplied.
+
+## Coverage and recovery
+
+The archive card counts unique files with a managed copy. Filter missing files separately from available files awaiting archival. Provider cards show locally tagged files, recorded jobs, outstanding listed artifacts and the last general sync attempt per provider. Task history can include expired jobs. These counts cannot establish Studio totals. Use Recovery command or expand a task and run its suggested command in your terminal. Refresh after syncing. The browser stays read-only.

@@ -9,4 +9,8 @@ case "${1:---all}" in
   *) echo 'Expected meshy, tripo or --all' >&2; exit 2 ;;
 esac
 ./vault index
-./vault sync "$@" --key-files --days 7 --limit 100
+# Local copy failures must not prevent recovery of expiring provider files.
+status=0
+./vault archive || status=$?
+./vault sync "$@" --key-files --days 7 --limit 100 || status=$?
+exit "$status"

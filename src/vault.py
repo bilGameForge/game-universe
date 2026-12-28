@@ -17,7 +17,7 @@ from .universe import write
 
 DEFAULT = Path.home() / ".local/state/game-universe/vault"
 PROVIDERS = ("meshy", "tripo")
-FIELDS = "provider id kind role prompt created credits cost currency status expires_at license model game character author estimatedCredits stage visibility plan".split()
+FIELDS = "provider id kind role prompt image_sha256 created credits cost currency status expires_at license model game character author estimatedCredits stage visibility plan".split()
 
 
 def metadata(row):
@@ -62,6 +62,8 @@ def database(home, writable=False):
                 PRIMARY KEY(provider,id,role,ext,sha256));
             CREATE TABLE IF NOT EXISTS jobs (
                 provider TEXT, id TEXT, data TEXT, PRIMARY KEY(provider,id));
+            CREATE TABLE IF NOT EXISTS last_sync (
+                provider TEXT PRIMARY KEY, stamp TEXT, stats TEXT);
             CREATE TABLE IF NOT EXISTS roots (path TEXT PRIMARY KEY);
             """)
             with db:
@@ -144,7 +146,17 @@ def index(db, roots, warn):
         raise ValueError("Keep the vault outside indexed roots")
     cached = {r["path"]: dict(r) for r in db.execute("SELECT * FROM locations")}
     count = hits = 0
-    for row in scan(roots, cached, warn):
+    home = Path(db.execute("pragma database_list").fetchone()[2]).parent
+    inboxes = {home / "studio" / provider: provider for provider in PROVIDERS}
+    normal = [p for p in roots if p not in inboxes]
+
+    def inputs():
+        yield from scan(normal, cached, warn)
+        for path, provider in inboxes.items():
+            if path in roots:
+                yield from scan([path], cached, warn, studio=provider)
+
+    for row in inputs():
         old = cached.get(str(row["path"]))
         hits += int(
             bool(
@@ -191,6 +203,15 @@ def jobs(db):
         )
         result.append(job)
     return result
+
+
+def last_sync(db):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='last_sync'").fetchone():
+        return {}
+    return {
+        provider: dict(json.loads(stats), stamp=stamp)
+        for provider, stamp, stats in db.execute("SELECT * FROM last_sync")
+    }
 
 
 def records(home):
@@ -247,6 +268,8 @@ def archive(db, home, model):
         return False
     if not model["paths"]:
         raise ValueError("No available copy of " + h)
+    if shutil.disk_usage(home).free < model["bytes"] + 2 * 1024**3:
+        raise ValueError("Archive needs 2 GiB of free space beyond this file")
     with temporary(home) as tmp:
         shutil.copyfile(model["paths"][0], tmp)
         if digest(tmp) != h:
@@ -388,6 +411,61 @@ def search(models, query):
     return [m for _, m in sorted(ranked, key=lambda r: -r[0])]
 
 
+def preflight(models, request):
+    """Return review candidates only. Never disclose prompts or private paths."""
+    if not isinstance(request, dict) or request.get("provider") not in PROVIDERS:
+        raise ValueError("Expected a provider request")
+
+    def field(key):
+        value = request.get(key) or ""
+        if not isinstance(value, str) or len(value) > 8192:
+            raise ValueError("Invalid preflight field")
+        return value.strip()
+
+    name = Path(field("name")).stem
+    prompt = field("prompt")
+    task = field("task_id")
+    image = field("image_sha256").lower()
+    if image and not re.fullmatch("[a-f0-9]{64}", image):
+        raise ValueError("Invalid image digest")
+    if not any((name, prompt, task, image)):
+        raise ValueError("No searchable input. Review the vault before proceeding")
+    hits = set()
+    for model in models:
+        for src in model["sources"]:
+            if (
+                (
+                    task
+                    and src.get("provider") == request["provider"]
+                    and src.get("id") == task
+                )
+                or (
+                    prompt
+                    and str(src.get("prompt", "")).strip().casefold()
+                    == prompt.casefold()
+                )
+                or (image and src.get("image_sha256") == image)
+            ):
+                hits.add(model["sha256"])
+        if image and model["sha256"] == image:
+            hits.add(image)
+    # Search descriptive metadata only. Directory names can match an entire library.
+    descriptions = [
+        dict(
+            sha256=m["sha256"],
+            name=m["name"],
+            tags=m["tags"],
+            prompts=[s.get("prompt", "") for s in m["sources"]],
+        )
+        for m in models
+    ]
+    for hint in [name, prompt]:
+        words = re.findall(r"[^\W_]+", hint.casefold())
+        if words:
+            hits.update(m["sha256"] for m in search(descriptions, " ".join(words)))
+    return {"matches": [h[:16] for h in sorted(hits)[:20]], "total": len(hits)}
+
+
 def graph(models):
     doc = dict(
         version=1, nodes=[dict(id="library.vault", name="Model Vault")], edges=[]
@@ -426,8 +504,21 @@ def run(args):
         serve(home, args.port)
         return
     with database(
-        home, cmd not in ("inventory", "search", "verify", "jobs", "lookup")
+        home,
+        cmd not in ("preflight", "inventory", "search", "verify", "jobs", "lookup"),
     ) as db:
+        if cmd == "studio":
+            folders = [home / "studio" / provider for provider in PROVIDERS]
+            for folder in folders:
+                if folder.resolve() != folder:
+                    raise ValueError("Unsafe Studio inbox")
+                folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            warnings = []
+            return dict(
+                index(db, folders, warnings.append),
+                inboxes=list(map(str, folders)),
+                warnings=warnings,
+            )
         if cmd == "index":
             for r in args.roots:
                 if not r.expanduser().exists():
@@ -455,7 +546,20 @@ def run(args):
                     )
                 except (OSError, ValueError) as e:
                     result[provider] = {"error": str(e)}
+                if cmd == "sync" and not args.id:
+                    stats = result[provider]
+                    if "error" in stats:
+                        stats = {"error": True}
+                    db.execute(
+                        "INSERT OR REPLACE INTO last_sync VALUES (?,strftime('%Y-%m-%dT%H:%M:%SZ','now'),?)",
+                        (provider, json.dumps(stats)),
+                    )
             return result
+        if cmd == "preflight":
+            data = sys.stdin.buffer.readline(65537)
+            if len(data) > 65536:
+                raise ValueError("Request too large")
+            return preflight(rows(db), json.loads(data))
         if cmd == "lookup":
             if args.path:
                 key = digest(args.path)
@@ -490,6 +594,11 @@ def run(args):
             return dict(
                 unique=len(models),
                 locations=paths,
+                archived=sum(
+                    any(Path(p).is_relative_to(home / "objects") for p in m["paths"])
+                    for m in models
+                ),
+                last_sync=last_sync(db),
                 duplicates=sum(max(0, len(m["paths"]) - 1) for m in models),
                 missing=sum(not m["paths"] for m in models),
                 bytes=sum(m["bytes"] for m in models),
@@ -563,6 +672,8 @@ def main():
     subs = parser.add_subparsers(dest="cmd", required=True)
     for cmd in [
         "index",
+        "studio",
+        "preflight",
         "inventory",
         "lookup",
         "search",
@@ -636,5 +747,7 @@ def main():
             r.get("error") or r.get("failed") for r in result.values()
         ):
             sys.exit(1)
+        if args.cmd == "preflight" and result["matches"]:
+            sys.exit(3)
         if args.cmd == "verify" and not result["ok"]:
             sys.exit(1)

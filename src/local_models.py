@@ -147,6 +147,9 @@ def _describe(path, files, digest, size, stamp, get, warn):
             clean = _safe(value, 2000 if key == "prompt" else 240)
             if clean:
                 info[key] = clean
+        image = row.get("image_sha256")
+        if isinstance(image, str) and re.fullmatch("[a-f0-9]{64}", image):
+            info["image_sha256"] = image
         credits = row.get("credits", row.get("consumedCredits"))
         if isinstance(credits, dict):
             credits = credits.get("reported")
@@ -302,7 +305,7 @@ def _model(file):
     )
 
 
-def scan(roots, cached, warn):
+def scan(roots, cached, warn, *, studio=None):
     """Yield private catalog rows for directories or explicit model paths."""
     seen = set()
     for raw in roots:
@@ -338,7 +341,10 @@ def scan(roots, cached, warn):
                 dirs.clear()
                 continue
             files = sorted(
-                f for f in names if _model(f) and not (base / f).is_symlink()
+                f
+                for f in names
+                if (_model(f) or (studio and Path(f).suffix.lower() == ".zip"))
+                and not (base / f).is_symlink()
             )
             if not files:
                 continue
@@ -356,6 +362,11 @@ def scan(roots, cached, warn):
                 seen.add(path)
                 try:
                     digest, size, stamp = _digest(path, cached.get(str(path), {}))
-                    yield _describe(path, files, digest, size, stamp, get, warn)
+                    row = _describe(path, files, digest, size, stamp, get, warn)
+                    if studio:
+                        row["tags"] = sorted(
+                            set(row["tags"]) | {studio, "studio-export"}
+                        )
+                    yield row
                 except (OSError, ValueError) as e:
                     warn(f"Skipped {path}: {e}")

@@ -40,7 +40,7 @@ Use an existing Universe or initialize one first. The prefix must uniquely ident
 
 ## Scheduled retrieval
 
-The [archive script](../scripts/archive-vault.sh) refreshes remembered roots and checks the last seven days of Tripo history and the visible Meshy history. It attempts up to 100 new files per provider per invocation. Each transfer is capped at 1 GiB and checks for at least 2 GiB free before starting. Review the initial inventory and disk capacity before enabling unattended downloads. Monitor the journal for unavailable, deferred and failed results. The timer is opt-in.
+The [archive script](../scripts/archive-vault.sh) refreshes remembered roots (including configured Studio inboxes), archives new files locally and checks the last seven days of Tripo history and the visible Meshy history. It attempts up to 100 new files per provider per invocation. Each transfer is capped at 1 GiB and checks for at least 2 GiB free before starting. Review the initial inventory and disk capacity before enabling unattended downloads. Monitor the journal for unavailable, deferred and failed results. The timer is opt-in.
 
 For Linux user services, adjust ExecStart in the sample service for your checkout and replace --all with meshy or tripo for a single account. Test once from a terminal using the private key files, then install the user timer.
 
@@ -54,4 +54,17 @@ systemctl --user list-timers bgf-vault.timer
 journalctl --user -u bgf-vault.service -n 20
 ```
 
-The timer checks twice daily when your user manager runs. Stop future checks with `systemctl --user disable --now bgf-vault.timer`. Unavailable API assets and missed retention windows still require original exports.
+
+Run `bgf vault studio` once to register both [Studio export inboxes](PROVIDERS.md#studio-export-inboxes). The timer runs at 06:00 and 18:00 local time with up to five minutes of jitter while the user service manager runs. Check `systemctl --user list-timers bgf-vault.timer` and `journalctl --user -u bgf-vault.service`. Disable with `systemctl --user disable --now bgf-vault.timer`. A managed copy counts as another location. The archive protects against losing originals on disk, but disk failure still requires a separate backup.
+
+## Before submitting paid work
+
+Factory and Pipeline can call the read-only preflight check on a configured vault. To inspect a proposed request manually, pipe one JSON object to the command.
+
+```sh
+printf '%s' '{"provider":"meshy","name":"knight.png"}' | bgf vault preflight
+```
+
+Use provider meshy or tripo with one or more of name, prompt, image_sha256 (original reference bytes), or task_id. Exit 3 reports candidates by digest prefix, 0 means no candidates, and other failures require investigation. Inspect a prefix with `bgf vault search PREFIX`. Matches include archived or missing records, synonymous names, task IDs scoped to a provider and known image digests. Metadata can be incomplete. This is no guarantee of uniqueness, ownership or compatible rigging. Keep generated sidecars with the models and index outputs before another run.
+
+When an intentional variant is authorized, set `BGF_VAULT_REVIEWED=1` only for that submission after review. Never persist it. Existing spending limits and consent requirements still apply.

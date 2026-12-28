@@ -89,3 +89,53 @@ class Vault(unittest.TestCase):
         self.job["files"][0]["ext"] = "../../bad"
         with self.assertRaises(ValueError):
             self.sync()
+
+
+class StudioInbox(unittest.TestCase):
+    def test_private_zip_and_repeat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve() / "vault"
+            folder = home / "studio" / "tripo"
+            home.mkdir(mode=0o700)
+            folder.mkdir(parents=True)
+            (folder / "hero.zip").write_bytes(b"mock zip")
+            (folder / "ignore.txt").write_text("ignored")
+            with database(home, True) as db:
+                self.assertEqual(index(db, [folder], self.fail)["files"], 1)
+                self.assertEqual(index(db, [folder], self.fail)["unchanged"], 1)
+                (model,) = rows(db)
+                self.assertIn("tripo", model["tags"])
+                self.assertEqual(model["sources"], [])
+
+    def test_preflight_candidates(self):
+        from src.vault import preflight
+
+        model = dict(
+            name="black knight",
+            tags=[],
+            sha256="a" * 64,
+            sources=[
+                dict(
+                    provider="meshy",
+                    id="previous",
+                    image_sha256="b" * 64,
+                    prompt="Silver shield",
+                )
+            ],
+        )
+        for hint in [
+            dict(prompt="silver shield"),
+            dict(name="warrior.png"),
+            dict(task_id="previous"),
+            dict(image_sha256="b" * 64),
+        ]:
+            self.assertEqual(
+                preflight([model], dict(provider="meshy", **hint)),
+                dict(matches=["a" * 16], total=1),
+            )
+        self.assertEqual(
+            preflight([model], dict(provider="tripo", task_id="previous"))["matches"],
+            [],
+        )
+        with self.assertRaises(ValueError):
+            preflight([model], dict(provider="meshy"))
